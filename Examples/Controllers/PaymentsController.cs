@@ -69,23 +69,28 @@ public class PaymentsController : ControllerBase
     public async Task<IActionResult> PaymentCallback([FromBody] JsonElement value)
     {
         var data = value.GetRawText();
-        string xsignature = Request.Headers["x-signature"][0] ?? "";
+        string xsignature = Request.Headers["x-signature"].ToString();
 
-        var res = await client.GetAsync("v1/public_key/");
-        var publicKey = await res.Content.ReadFromJsonAsync<string>() ?? "";
-
+        string publicKey;
         try
         {
-            bool result = apiInstance.VerifyData(data, xsignature, publicKey);
-            Debug.WriteLine($"/api/payments/paymentcallback VERIFIED: {result}");
+            var res = await client.GetAsync("v1/public_key/");
+            res.EnsureSuccessStatusCode();
+            publicKey = await res.Content.ReadFromJsonAsync<string>() ?? "";
         }
-        catch (ApiException e)
+        catch (Exception e)
         {
-            Debug.Print("Exception when calling PurchasesApi.VerifyData: " + e.Message);
-            Debug.Print("Status Code: " + e.ErrorCode);
-            Debug.Print(e.StackTrace);
+            Debug.Print("Exception when fetching public key: " + e.Message);
+            return StatusCode(502);
         }
 
+        if (!apiInstance.VerifyData(data, xsignature, publicKey))
+        {
+            Debug.WriteLine("/api/payments/paymentcallback VERIFIED: False");
+            return Unauthorized();
+        }
+
+        Debug.WriteLine("/api/payments/paymentcallback VERIFIED: True");
         return Ok();
     }
 }

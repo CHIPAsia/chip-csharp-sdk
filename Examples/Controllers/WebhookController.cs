@@ -32,23 +32,20 @@ public class WebhookController : Controller
     public IActionResult PaymentWebhook([FromBody] JsonElement value)
     {
         var data = value.GetRawText();
-        var json = JsonConvert.DeserializeObject<PaymentWH>(data);
-        string xsignature = Request.Headers["x-signature"][0] ?? "";
+        string xsignature = Request.Headers["x-signature"].ToString();
 
         var publicKey = Config.WebhookPublicKey;
 
-        try
+        if (!apiInstance.VerifyData(data, xsignature, publicKey))
         {
-            bool result = apiInstance.VerifyData(data, xsignature, publicKey);
-            Debug.WriteLine($"/api/webhook/paymentwebhook EVENT: {json.EventType}");
-            Debug.WriteLine($"/api/webhook/paymentwebhook VERIFIED: {result}");
+            Debug.WriteLine("/api/webhook/paymentwebhook VERIFIED: False");
+            return Unauthorized();
         }
-        catch (ApiException e)
-        {
-            Debug.Print("Exception when calling PurchasesApi.VerifyData: " + e.Message);
-            Debug.Print("Status Code: " + e.ErrorCode);
-            Debug.Print(e.StackTrace);
-        }
+
+        var json = JsonConvert.DeserializeObject<PaymentWH>(data);
+        Debug.WriteLine($"/api/webhook/paymentwebhook EVENT: {json?.EventType}");
+        Debug.WriteLine("/api/webhook/paymentwebhook VERIFIED: True");
+
         return Ok();
     }
 }
