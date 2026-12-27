@@ -31,6 +31,11 @@ public class WebhookController : Controller
     [HttpPost(Name = "PaymentWebhook")]
     public IActionResult PaymentWebhook([FromBody] JsonElement value)
     {
+        if (value.ValueKind == JsonValueKind.Undefined)
+        {
+            return BadRequest();
+        }
+
         var data = value.GetRawText();
         string xsignature = Request.Headers["x-signature"].ToString();
 

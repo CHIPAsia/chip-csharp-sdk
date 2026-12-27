@@ -68,6 +68,11 @@ public class PaymentsController : ControllerBase
     [HttpPost(Name = "PaymentCallback")]
     public async Task<IActionResult> PaymentCallback([FromBody] JsonElement value)
     {
+        if (value.ValueKind == JsonValueKind.Undefined)
+        {
+            return BadRequest();
+        }
+
         var data = value.GetRawText();
         string xsignature = Request.Headers["x-signature"].ToString();
 
