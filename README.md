@@ -65,7 +65,7 @@ namespace Example
 
             Configuration config = new Configuration();
             config.BasePath = "https://gate.chip-in.asia/api/v1/";
-            config.AccessToken = "Ys1hUYPruZyMQc_eXrSrMmRFxJpbccPvOiV0Oglk2VOM3eosCkZvHh6IIJRzyaII0PL2jp6ZbzFkxaSastfUpg==";
+            config.AccessToken = "YOUR_API_KEY";
             var apiInstance = new PurchasesApi(config);
             var client = new ClientDetails("asd@asd.com");
             var products = new List<Product>();

@@ -1433,36 +1433,35 @@ namespace Org.Chip.Api
 
         public bool VerifyData(string message, string hash, string certificate)
         {
-            bool success = false;
-            using (var rsa = new RSACryptoServiceProvider())
+            if (string.IsNullOrEmpty(message) || string.IsNullOrEmpty(hash) || string.IsNullOrEmpty(certificate))
             {
-                var encoder = new UTF8Encoding();
-                byte[] bytesToVerify = encoder.GetBytes(message);
-
-                byte[] signedBytes = Convert.FromBase64String(hash);
-                try
-                {
-                    var replaced = certificate.Replace("\\n", Environment.NewLine);
-                    var pemreader = new PemReader(new StringReader(replaced));
-                    var cert = (BouncyCastle.Crypto.Parameters.RsaKeyParameters)pemreader.ReadObject();
-
-                    var signer = SignerUtilities.GetSigner("SHA-256withRSA");
-                    signer.Init(false, cert);
-                    signer.BlockUpdate(bytesToVerify, 0, bytesToVerify.Length);
-                    success = signer.VerifySignature(signedBytes);
-
-                }
-                catch (CryptographicException e)
-                {
-                    throw e;
-                }
-                finally
-                {
-                    rsa.PersistKeyInCsp = false;
-                }
-
+                return false;
             }
-            return success;
+
+            try
+            {
+                byte[] signedBytes = Convert.FromBase64String(hash);
+                byte[] bytesToVerify = Encoding.UTF8.GetBytes(message);
+
+                var replaced = certificate.Replace("\\n", Environment.NewLine);
+                var pemreader = new PemReader(new StringReader(replaced));
+                var cert = pemreader.ReadObject() as Org.BouncyCastle.Crypto.Parameters.RsaKeyParameters;
+                if (cert == null)
+                {
+                    return false;
+                }
+
+                var signer = SignerUtilities.GetSigner("SHA-256withRSA");
+                signer.Init(false, cert);
+                signer.BlockUpdate(bytesToVerify, 0, bytesToVerify.Length);
+
+                return signer.VerifySignature(signedBytes);
+            }
+            catch (Exception)
+            {
+                // A malformed signature, key or encoding must fail verification instead of throwing.
+                return false;
+            }
         }
 
     }
